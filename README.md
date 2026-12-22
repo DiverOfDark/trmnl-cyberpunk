@@ -148,7 +148,8 @@ Everything is stored in `$DATA_DIR/devices.json` — settings plus each device's
 The image also ships a patched TRMNL firmware for the E1002 and offers it to the device as an update:
 
 - `firmware/FIRMWARE_REF` sets the upstream [usetrmnl/trmnl-firmware](https://github.com/usetrmnl/trmnl-firmware) tag, and `firmware/FIRMWARE_ENV` sets the PlatformIO env.
-- `firmware/patches/*.patch` are applied on top of that tag. The current patches fix the E1002 build at v1.8.16 (missing `<stdint.h>`) and add a version suffix.
+- `firmware/patches/*.patch` are applied on top of that tag. The only patch left adds the version suffix.
+  - Colors on the E1002: v1.8.11 to v1.8.16 drove the Spectra 6 panel over direct ESP-IDF SPI (upstream #458, the fix for blue and green showing as white and yellow) but needed a `<stdint.h>` patch to build (upstream #513). v1.8.17 removed that path (#550) and went back to `bb_epaper`, which re-initializes the panel after light sleep since bitbank2/bb_epaper@3b3a1a3. If blue and green go wrong again on newer firmware, that change is the place to look. To roll back, revert the whole upgrade commit (`FIRMWARE_REF` plus the patches: v1.8.16 does not build without `0001-spectra6-include-stdint.patch`): the server offers any build whose version differs, and the firmware does not refuse older ones (still at most one update attempt per 24h).
 - `firmware/build.sh` builds it in a Docker stage. The version becomes `<upstream>-cp.<hash of ref + env + patches>`, so any change produces a new version.
 
 On `/api/display`, a device whose `Model` matches and whose `FW-Version` differs gets `update_firmware: true`. The firmware then downloads and flashes itself, at most once per 24h. To change the firmware, edit the ref or the patches and redeploy. Build it locally with `firmware/build.sh /tmp/fw` (needs `pio`).
